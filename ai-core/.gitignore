@@ -1,0 +1,48 @@
+# Gradle
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration (SDK paths, secrets) - NEVER commit
+local.properties
+**/local.properties
+secrets.properties
+**/secrets.properties
+*.keystore
+*.jks
+*.pem
+*.key
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.cxx/
+
+# Android / build outputs
+captures/
+.externalNativeBuild/
+.cmake/
+*.apk
+*.aab
+*.ap_
+*.dm
+output.json
+
+# Logs / temp
+*.log
+*.tmp
+.DS_Store
+
+# Sensitive runtime/config files
+.env
+.env.*
+**/api_keys.*
+**/*secret*
+!**/*secret*.*example*
+
+# NDK
+obj/

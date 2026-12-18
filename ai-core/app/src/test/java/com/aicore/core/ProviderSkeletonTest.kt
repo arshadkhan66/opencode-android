@@ -5,6 +5,7 @@ import com.aicore.core.permissions.Sensitivity
 import com.aicore.core.provider.ProviderKind
 import com.aicore.core.router.RoutingPolicy
 import com.aicore.core.tools.ToolCategory
+import com.aicore.data.provider.cloud.GeminiProvider
 import com.aicore.data.provider.cloud.OpenAiCompatibleProvider
 import com.aicore.data.provider.local.LocalLlmProvider
 import org.junit.Assert.assertEquals
@@ -19,6 +20,16 @@ class ProviderSkeletonTest {
         val provider = OpenAiCompatibleProvider()
 
         assertEquals("openai-compatible", provider.id)
+        assertEquals(ProviderKind.CLOUD, provider.kind)
+        assertFalse(provider.capabilities().isOnDevice)
+        assertFalse(provider.capabilities().supportsStreaming)
+    }
+
+    @Test
+    fun geminiProvider_isConfiguredAsCloud_andNotOnDevice() {
+        val provider = GeminiProvider()
+
+        assertEquals("gemini", provider.id)
         assertEquals(ProviderKind.CLOUD, provider.kind)
         assertFalse(provider.capabilities().isOnDevice)
         assertFalse(provider.capabilities().supportsStreaming)

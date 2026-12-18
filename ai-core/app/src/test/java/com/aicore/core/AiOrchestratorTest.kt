@@ -9,11 +9,11 @@ import com.aicore.core.provider.ChatRole
 import com.aicore.core.provider.ProviderCapabilities
 import com.aicore.core.provider.ProviderException
 import com.aicore.core.provider.ProviderKind
-import com.aicore.core.router.DefaultModelRouter
+import com.aicore.core.router.RoutingPolicy
 import com.aicore.data.memory.MemoryRepository
 import com.aicore.data.settings.AppSettings
+import com.aicore.data.settings.CloudProviderType
 import com.aicore.data.settings.SettingsRepository
-import com.aicore.core.router.RoutingPolicy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -28,19 +28,17 @@ class AiOrchestratorTest {
     fun sendUserMessage_savesUserAndAssistant_andReturnsAssistant() = runTest {
         val settings = FakeSettingsRepository(
             AppSettings(
-                endpoint = "https://api.example.com/v1",
-                model = "test-model",
-                apiKey = "test-key",
+                providerType = CloudProviderType.OPENROUTER,
+                openRouterEndpoint = "https://openrouter.ai/api/v1",
+                openRouterModel = "test-model",
+                openRouterApiKey = "test-key",
                 routingPolicy = RoutingPolicy.CLOUD_ONLY
             )
         )
         val memory = FakeMemoryRepository()
-        val provider = FakeCloudProvider(
-            responseText = "Hello back"
-        )
+        val provider = FakeCloudProvider(id = "openai-compatible", responseText = "Hello back")
         val orchestrator = AiOrchestrator(
             providers = listOf(provider),
-            router = DefaultModelRouter(),
             settingsRepository = settings,
             memoryRepository = memory
         )
@@ -56,18 +54,18 @@ class AiOrchestratorTest {
         assertEquals("Hello back", memory.messages[1].content)
         assertEquals(1, provider.requests.size)
         assertEquals("test-model", provider.requests[0].model)
-        assertEquals("https://api.example.com/v1", provider.requests[0].endpoint)
+        assertEquals("https://openrouter.ai/api/v1", provider.requests[0].endpoint)
         assertEquals("test-key", provider.requests[0].apiKey)
     }
 
     @Test
     fun missingApiKey_throwsAndDoesNotSaveMessage() = runTest {
         val settings = FakeSettingsRepository(
-            AppSettings(endpoint = "https://api.example.com/v1", model = "m", apiKey = "", routingPolicy = RoutingPolicy.CLOUD_ONLY)
+            AppSettings(providerType = CloudProviderType.OPENROUTER, openRouterEndpoint = "https://api.example.com/v1", openRouterModel = "m", openRouterApiKey = "", routingPolicy = RoutingPolicy.CLOUD_ONLY)
         )
         val memory = FakeMemoryRepository()
-        val provider = FakeCloudProvider("ok")
-        val orchestrator = AiOrchestrator(listOf(provider), DefaultModelRouter(), settings, memory)
+        val provider = FakeCloudProvider(id = "openai-compatible", responseText = "ok")
+        val orchestrator = AiOrchestrator(listOf(provider), settings, memory)
 
         try {
             orchestrator.sendUserMessage("Hi")
@@ -83,10 +81,10 @@ class AiOrchestratorTest {
     @Test
     fun missingEndpoint_throwsClearError() = runTest {
         val settings = FakeSettingsRepository(
-            AppSettings(endpoint = "", model = "m", apiKey = "k", routingPolicy = RoutingPolicy.CLOUD_ONLY)
+            AppSettings(providerType = CloudProviderType.OPENROUTER, openRouterEndpoint = "", openRouterModel = "m", openRouterApiKey = "k", routingPolicy = RoutingPolicy.CLOUD_ONLY)
         )
         val memory = FakeMemoryRepository()
-        val orchestrator = AiOrchestrator(listOf(FakeCloudProvider("ok")), DefaultModelRouter(), settings, memory)
+        val orchestrator = AiOrchestrator(listOf(FakeCloudProvider(id = "openai-compatible", responseText = "ok")), settings, memory)
 
         try {
             orchestrator.sendUserMessage("Hi")
@@ -99,11 +97,11 @@ class AiOrchestratorTest {
     @Test
     fun providerFailure_preservesUserMessageAndPropagatesError() = runTest {
         val settings = FakeSettingsRepository(
-            AppSettings(endpoint = "https://api.example.com/v1", model = "m", apiKey = "k", routingPolicy = RoutingPolicy.CLOUD_ONLY)
+            AppSettings(providerType = CloudProviderType.OPENROUTER, openRouterEndpoint = "https://api.example.com/v1", openRouterModel = "m", openRouterApiKey = "k", routingPolicy = RoutingPolicy.CLOUD_ONLY)
         )
         val memory = FakeMemoryRepository()
-        val provider = FakeCloudProvider(throwOnSend = ProviderException.Network("offline"))
-        val orchestrator = AiOrchestrator(listOf(provider), DefaultModelRouter(), settings, memory)
+        val provider = FakeCloudProvider(id = "openai-compatible", throwOnSend = ProviderException.Network("offline"))
+        val orchestrator = AiOrchestrator(listOf(provider), settings, memory)
 
         try {
             orchestrator.sendUserMessage("Hi")
@@ -119,13 +117,13 @@ class AiOrchestratorTest {
     @Test
     fun sendUserMessage_includesConversationHistory() = runTest {
         val settings = FakeSettingsRepository(
-            AppSettings(endpoint = "https://api.example.com/v1", model = "m", apiKey = "k", routingPolicy = RoutingPolicy.CLOUD_ONLY)
+            AppSettings(providerType = CloudProviderType.OPENROUTER, openRouterEndpoint = "https://api.example.com/v1", openRouterModel = "m", openRouterApiKey = "k", routingPolicy = RoutingPolicy.CLOUD_ONLY)
         )
         val memory = FakeMemoryRepository()
         memory.addMessage(ChatMessage(ChatRole.USER, " earlier ", 1L))
         memory.addMessage(ChatMessage(ChatRole.ASSISTANT, "prev answer", 2L))
-        val provider = FakeCloudProvider("next answer")
-        val orchestrator = AiOrchestrator(listOf(provider), DefaultModelRouter(), settings, memory)
+        val provider = FakeCloudProvider(id = "openai-compatible", responseText = "next answer")
+        val orchestrator = AiOrchestrator(listOf(provider), settings, memory)
 
         orchestrator.sendUserMessage("new question")
 
@@ -136,12 +134,36 @@ class AiOrchestratorTest {
         assertEquals("new question", sentMessages[2].content)
     }
 
+    @Test
+    fun geminiProvider_selectedWhenProviderTypeIsGemini() = runTest {
+        val settings = FakeSettingsRepository(
+            AppSettings(
+                providerType = CloudProviderType.GEMINI,
+                geminiEndpoint = "https://generativelanguage.googleapis.com/v1beta",
+                geminiModel = "gemini-4-hydrogen",
+                geminiApiKey = "g-key",
+                routingPolicy = RoutingPolicy.CLOUD_ONLY
+            )
+        )
+        val memory = FakeMemoryRepository()
+        val gemini = FakeCloudProvider(id = "gemini", responseText = "gemini ok")
+        val openRouter = FakeCloudProvider(id = "openai-compatible", responseText = "openrouter ok")
+        val orchestrator = AiOrchestrator(listOf(openRouter, gemini), settings, memory)
+
+        val result = orchestrator.sendUserMessage("Hi")
+
+        assertEquals("gemini ok", result.content)
+        assertEquals(1, gemini.requests.size)
+        assertEquals(0, openRouter.requests.size)
+        assertEquals("gemini-4-hydrogen", gemini.requests.single().model)
+    }
+
     private class FakeCloudProvider(
+        override val id: String,
         private val responseText: String = "",
         private val throwOnSend: ProviderException? = null
     ) : AiProvider {
-        override val id: String = "fake-cloud"
-        override val displayName: String = "Fake Cloud"
+        override val displayName: String = id
         override val kind: ProviderKind = ProviderKind.CLOUD
         val requests = mutableListOf<ChatRequest>()
 
@@ -162,16 +184,24 @@ class AiOrchestratorTest {
         override suspend fun getSettings(): AppSettings = state.value
 
         override suspend fun updateSettings(
-            endpoint: String?,
-            model: String?,
-            apiKey: String?,
+            providerType: CloudProviderType?,
+            openRouterEndpoint: String?,
+            openRouterModel: String?,
+            openRouterApiKey: String?,
+            geminiEndpoint: String?,
+            geminiModel: String?,
+            geminiApiKey: String?,
             routingPolicy: RoutingPolicy?
         ) {
             val current = state.value
             state.value = current.copy(
-                endpoint = endpoint ?: current.endpoint,
-                model = model ?: current.model,
-                apiKey = apiKey ?: current.apiKey,
+                providerType = providerType ?: current.providerType,
+                openRouterEndpoint = openRouterEndpoint ?: current.openRouterEndpoint,
+                openRouterModel = openRouterModel ?: current.openRouterModel,
+                openRouterApiKey = openRouterApiKey ?: current.openRouterApiKey,
+                geminiEndpoint = geminiEndpoint ?: current.geminiEndpoint,
+                geminiModel = geminiModel ?: current.geminiModel,
+                geminiApiKey = geminiApiKey ?: current.geminiApiKey,
                 routingPolicy = routingPolicy ?: current.routingPolicy
             )
         }

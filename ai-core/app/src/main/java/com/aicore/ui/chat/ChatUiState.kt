@@ -2,6 +2,7 @@ package com.aicore.ui.chat
 
 import com.aicore.core.provider.ChatMessage
 import com.aicore.data.settings.AppSettings
+import com.aicore.data.settings.CloudProviderType
 
 data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
@@ -10,8 +11,12 @@ data class ChatUiState(
     val error: String? = null,
     val settings: AppSettings = AppSettings(),
     val showSettings: Boolean = false,
-    val draftEndpoint: String = "",
-    val draftModel: String = "",
-    val draftApiKey: String = "",
+    val draftProviderType: CloudProviderType = CloudProviderType.OPENROUTER,
+    val draftOpenRouterEndpoint: String = "",
+    val draftOpenRouterModel: String = "",
+    val draftOpenRouterApiKey: String = "",
+    val draftGeminiEndpoint: String = AppSettings.DEFAULT_GEMINI_ENDPOINT,
+    val draftGeminiModel: String = AppSettings.DEFAULT_GEMINI_MODEL,
+    val draftGeminiApiKey: String = "",
     val settingsSaved: Boolean = false
 )

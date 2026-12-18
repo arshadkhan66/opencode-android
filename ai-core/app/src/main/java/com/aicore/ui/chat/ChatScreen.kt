@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.aicore.core.provider.ChatMessage
 import com.aicore.core.provider.ChatRole
+import com.aicore.data.settings.CloudProviderType
 
 @Composable
 fun ChatScreen(viewModel: ChatViewModel) {
@@ -64,7 +66,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Header(
-            isConfigured = state.settings.isCloudConfigured,
+            isConfigured = state.settings.isActiveProviderConfigured,
             onSettingsClick = viewModel::openSettings
         )
 
@@ -79,7 +81,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
             tonalElevation = 1.dp
         ) {
             if (state.messages.isEmpty() && !state.isSending) {
-                EmptyState(isConfigured = state.settings.isCloudConfigured)
+                EmptyState(isConfigured = state.settings.isActiveProviderConfigured)
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -120,12 +122,20 @@ fun ChatScreen(viewModel: ChatViewModel) {
 
     if (state.showSettings) {
         SettingsDialog(
-            endpoint = state.draftEndpoint,
-            model = state.draftModel,
-            apiKey = state.draftApiKey,
-            onEndpointChange = viewModel::onDraftEndpointChanged,
-            onModelChange = viewModel::onDraftModelChanged,
-            onApiKeyChange = viewModel::onDraftApiKeyChanged,
+            providerType = state.draftProviderType,
+            openRouterEndpoint = state.draftOpenRouterEndpoint,
+            openRouterModel = state.draftOpenRouterModel,
+            openRouterApiKey = state.draftOpenRouterApiKey,
+            geminiEndpoint = state.draftGeminiEndpoint,
+            geminiModel = state.draftGeminiModel,
+            geminiApiKey = state.draftGeminiApiKey,
+            onProviderTypeChange = viewModel::onDraftProviderTypeChanged,
+            onOpenRouterEndpointChange = viewModel::onDraftOpenRouterEndpointChanged,
+            onOpenRouterModelChange = viewModel::onDraftOpenRouterModelChanged,
+            onOpenRouterApiKeyChange = viewModel::onDraftOpenRouterApiKeyChanged,
+            onGeminiEndpointChange = viewModel::onDraftGeminiEndpointChanged,
+            onGeminiModelChange = viewModel::onDraftGeminiModelChanged,
+            onGeminiApiKeyChange = viewModel::onDraftGeminiApiKeyChanged,
             onDismiss = viewModel::dismissSettings,
             onSave = viewModel::saveSettings
         )
@@ -147,7 +157,7 @@ private fun Header(isConfigured: Boolean, onSettingsClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = if (isConfigured) "Cloud chat ready" else "Set endpoint, model, and API key",
+                text = if (isConfigured) "Cloud chat ready" else "Set provider, model, and API key",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -181,7 +191,7 @@ private fun EmptyState(isConfigured: Boolean) {
             text = if (isConfigured) {
                 "Send a message to start chatting. Your conversation is stored locally on this device."
             } else {
-                "Open Settings to configure an OpenAI-compatible endpoint, model, and API key. The API key is stored encrypted on-device (Android Keystore-backed)."
+                "Open Settings to choose OpenRouter or Google Gemini, then configure endpoint/model/API key. Keys are stored encrypted on-device (Android Keystore-backed)."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -301,12 +311,20 @@ private fun InputRow(
 
 @Composable
 private fun SettingsDialog(
-    endpoint: String,
-    model: String,
-    apiKey: String,
-    onEndpointChange: (String) -> Unit,
-    onModelChange: (String) -> Unit,
-    onApiKeyChange: (String) -> Unit,
+    providerType: CloudProviderType,
+    openRouterEndpoint: String,
+    openRouterModel: String,
+    openRouterApiKey: String,
+    geminiEndpoint: String,
+    geminiModel: String,
+    geminiApiKey: String,
+    onProviderTypeChange: (CloudProviderType) -> Unit,
+    onOpenRouterEndpointChange: (String) -> Unit,
+    onOpenRouterModelChange: (String) -> Unit,
+    onOpenRouterApiKeyChange: (String) -> Unit,
+    onGeminiEndpointChange: (String) -> Unit,
+    onGeminiModelChange: (String) -> Unit,
+    onGeminiApiKeyChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
@@ -316,35 +334,76 @@ private fun SettingsDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Configure an OpenAI-compatible API. The API key is encrypted on-device (Android Keystore-backed).",
+                    text = "Choose a provider. API keys are encrypted on-device (Android Keystore-backed).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedTextField(
-                    value = endpoint,
-                    onValueChange = onEndpointChange,
-                    label = { Text("Endpoint (base URL)") },
-                    placeholder = { Text("https://api.example.com/v1") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = model,
-                    onValueChange = onModelChange,
-                    label = { Text("Model") },
-                    placeholder = { Text("model-name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = apiKey,
-                    onValueChange = onApiKeyChange,
-                    label = { Text("API key") },
-                    placeholder = { Text("Paste your API key") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = providerType == CloudProviderType.OPENROUTER,
+                        onClick = { onProviderTypeChange(CloudProviderType.OPENROUTER) },
+                        label = { Text("OpenRouter") }
+                    )
+                    FilterChip(
+                        selected = providerType == CloudProviderType.GEMINI,
+                        onClick = { onProviderTypeChange(CloudProviderType.GEMINI) },
+                        label = { Text("Google Gemini") }
+                    )
+                }
+
+                if (providerType == CloudProviderType.OPENROUTER) {
+                    OutlinedTextField(
+                        value = openRouterEndpoint,
+                        onValueChange = onOpenRouterEndpointChange,
+                        label = { Text("Endpoint (base URL)") },
+                        placeholder = { Text("https://openrouter.ai/api/v1") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = openRouterModel,
+                        onValueChange = onOpenRouterModelChange,
+                        label = { Text("Model") },
+                        placeholder = { Text("provider/model-name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = openRouterApiKey,
+                        onValueChange = onOpenRouterApiKeyChange,
+                        label = { Text("API key") },
+                        placeholder = { Text("Paste your OpenRouter API key") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = geminiEndpoint,
+                        onValueChange = onGeminiEndpointChange,
+                        label = { Text("Gemini endpoint (base URL)") },
+                        placeholder = { Text("https://generativelanguage.googleapis.com/v1beta") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = geminiModel,
+                        onValueChange = onGeminiModelChange,
+                        label = { Text("Gemini model") },
+                        placeholder = { Text("gemini-4-hydrogen") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = geminiApiKey,
+                        onValueChange = onGeminiApiKeyChange,
+                        label = { Text("Google API key") },
+                        placeholder = { Text("Paste your Google API key") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         },
         confirmButton = {

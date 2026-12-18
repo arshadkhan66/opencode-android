@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.aicore.core.orchestrator.AiOrchestrator
 import com.aicore.core.provider.ProviderException
 import com.aicore.data.memory.MemoryRepository
+import com.aicore.data.settings.CloudProviderType
 import com.aicore.data.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,19 +33,19 @@ class ChatViewModel(
         viewModelScope.launch {
             settingsRepository.observeSettings().collect { settings ->
                 _uiState.update { state ->
-                    val draftsUninitialized = !state.showSettings &&
-                        state.draftEndpoint.isEmpty() &&
-                        state.draftModel.isEmpty() &&
-                        state.draftApiKey.isEmpty()
-                    if (draftsUninitialized) {
+                    if (state.showSettings) {
+                        state.copy(settings = settings)
+                    } else {
                         state.copy(
                             settings = settings,
-                            draftEndpoint = settings.endpoint,
-                            draftModel = settings.model,
-                            draftApiKey = settings.apiKey
+                            draftProviderType = settings.providerType,
+                            draftOpenRouterEndpoint = settings.openRouterEndpoint,
+                            draftOpenRouterModel = settings.openRouterModel,
+                            draftOpenRouterApiKey = settings.openRouterApiKey,
+                            draftGeminiEndpoint = settings.geminiEndpoint,
+                            draftGeminiModel = settings.geminiModel,
+                            draftGeminiApiKey = settings.geminiApiKey
                         )
-                    } else {
-                        state.copy(settings = settings)
                     }
                 }
             }
@@ -84,9 +85,13 @@ class ChatViewModel(
         _uiState.update {
             it.copy(
                 showSettings = true,
-                draftEndpoint = settings.endpoint,
-                draftModel = settings.model,
-                draftApiKey = settings.apiKey,
+                draftProviderType = settings.providerType,
+                draftOpenRouterEndpoint = settings.openRouterEndpoint,
+                draftOpenRouterModel = settings.openRouterModel,
+                draftOpenRouterApiKey = settings.openRouterApiKey,
+                draftGeminiEndpoint = settings.geminiEndpoint,
+                draftGeminiModel = settings.geminiModel,
+                draftGeminiApiKey = settings.geminiApiKey,
                 settingsSaved = false,
                 error = null
             )
@@ -97,16 +102,32 @@ class ChatViewModel(
         _uiState.update { it.copy(showSettings = false, settingsSaved = false) }
     }
 
-    fun onDraftEndpointChanged(value: String) {
-        _uiState.update { it.copy(draftEndpoint = value, settingsSaved = false) }
+    fun onDraftProviderTypeChanged(value: CloudProviderType) {
+        _uiState.update { it.copy(draftProviderType = value, settingsSaved = false) }
     }
 
-    fun onDraftModelChanged(value: String) {
-        _uiState.update { it.copy(draftModel = value, settingsSaved = false) }
+    fun onDraftOpenRouterEndpointChanged(value: String) {
+        _uiState.update { it.copy(draftOpenRouterEndpoint = value, settingsSaved = false) }
     }
 
-    fun onDraftApiKeyChanged(value: String) {
-        _uiState.update { it.copy(draftApiKey = value, settingsSaved = false) }
+    fun onDraftOpenRouterModelChanged(value: String) {
+        _uiState.update { it.copy(draftOpenRouterModel = value, settingsSaved = false) }
+    }
+
+    fun onDraftOpenRouterApiKeyChanged(value: String) {
+        _uiState.update { it.copy(draftOpenRouterApiKey = value, settingsSaved = false) }
+    }
+
+    fun onDraftGeminiEndpointChanged(value: String) {
+        _uiState.update { it.copy(draftGeminiEndpoint = value, settingsSaved = false) }
+    }
+
+    fun onDraftGeminiModelChanged(value: String) {
+        _uiState.update { it.copy(draftGeminiModel = value, settingsSaved = false) }
+    }
+
+    fun onDraftGeminiApiKeyChanged(value: String) {
+        _uiState.update { it.copy(draftGeminiApiKey = value, settingsSaved = false) }
     }
 
     fun saveSettings() {
@@ -114,9 +135,13 @@ class ChatViewModel(
         viewModelScope.launch {
             try {
                 settingsRepository.updateSettings(
-                    endpoint = state.draftEndpoint,
-                    model = state.draftModel,
-                    apiKey = state.draftApiKey
+                    providerType = state.draftProviderType,
+                    openRouterEndpoint = state.draftOpenRouterEndpoint,
+                    openRouterModel = state.draftOpenRouterModel,
+                    openRouterApiKey = state.draftOpenRouterApiKey,
+                    geminiEndpoint = state.draftGeminiEndpoint,
+                    geminiModel = state.draftGeminiModel,
+                    geminiApiKey = state.draftGeminiApiKey
                 )
                 _uiState.update { it.copy(showSettings = false, settingsSaved = true, error = null) }
             } catch (e: CancellationException) {

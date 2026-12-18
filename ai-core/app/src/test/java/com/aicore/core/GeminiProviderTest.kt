@@ -12,6 +12,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
@@ -161,6 +162,39 @@ class GeminiProviderTest {
                 "gemini-4-hydrogen"
             )
         )
+    }
+
+    @Test
+    fun requestBody_mapsUserAssistantAndSystemRolesCorrectly() = runTest {
+        var capturedBody = ""
+        val engine = MockEngine { request ->
+            capturedBody = (request.body as TextContent).text
+            respond(
+                content = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json")
+            )
+        }
+        val provider = GeminiProvider(mockClient(engine))
+
+        provider.sendMessage(
+            ChatRequest(
+                messages = listOf(
+                    ChatMessage(ChatRole.SYSTEM, "Be helpful", 1L),
+                    ChatMessage(ChatRole.USER, "Hi", 2L),
+                    ChatMessage(ChatRole.ASSISTANT, "Hello", 3L),
+                    ChatMessage(ChatRole.USER, "How are you?", 4L)
+                ),
+                model = "gemini-4-hydrogen",
+                endpoint = "https://generativelanguage.googleapis.com/v1beta",
+                apiKey = "test-key"
+            )
+        )
+
+        assertTrue(capturedBody.contains("\"role\":\"user\",\"parts\":[{\"text\":\"System instruction: Be helpful\"}]"))
+        assertTrue(capturedBody.contains("\"role\":\"user\",\"parts\":[{\"text\":\"Hi\"}]"))
+        assertTrue(capturedBody.contains("\"role\":\"model\",\"parts\":[{\"text\":\"Hello\"}]"))
+        assertTrue(capturedBody.contains("\"role\":\"user\",\"parts\":[{\"text\":\"How are you?\"}]"))
     }
 
     private fun request(

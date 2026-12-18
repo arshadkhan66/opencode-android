@@ -156,7 +156,7 @@ class GeminiProvider(
         }
 
         private fun ChatMessage.toGeminiContent(): GeminiContent {
-            val role = when (role) {
+            val geminiRole = when (role) {
                 ChatRole.USER -> "user"
                 ChatRole.ASSISTANT -> "model"
                 ChatRole.SYSTEM -> "user"
@@ -166,7 +166,7 @@ class GeminiProvider(
                 else -> content
             }
             return GeminiContent(
-                role = role,
+                role = geminiRole,
                 parts = listOf(GeminiPart(text = text))
             )
         }

@@ -35,6 +35,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # Do not install the obsolete "tools" package (removed from SDK repos; breaks sdkmanager).
+          packages: ''
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true

@@ -7,17 +7,27 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aicore.ui.chat.ChatScreen
+import com.aicore.ui.chat.ChatViewModel
 import com.aicore.ui.theme.AiCoreTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val container = (application as AiCoreApp).container
         setContent {
             AiCoreTheme(darkTheme = true) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    ChatScreen()
+                    val vm: ChatViewModel = viewModel(
+                        factory = ChatViewModel.factory(
+                            orchestrator = container.orchestrator,
+                            settingsRepository = container.settingsRepository,
+                            memoryRepository = container.memoryRepository
+                        )
+                    )
+                    ChatScreen(viewModel = vm)
                 }
             }
         }

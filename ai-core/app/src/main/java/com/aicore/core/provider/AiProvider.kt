@@ -12,6 +12,12 @@ interface AiProvider {
     val kind: ProviderKind
 
     fun capabilities(): ProviderCapabilities
+
+    /**
+     * Sends a chat completion request and returns the assistant response.
+     * Implementations must not log secrets (API keys).
+     */
+    suspend fun sendMessage(request: ChatRequest): ChatResponse
 }
 
 enum class ProviderKind {

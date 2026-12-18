@@ -1,16 +1,18 @@
 package com.aicore
 
 import android.app.Application
+import com.aicore.di.AppContainer
 
 /**
  * Application entry point for AI Core.
- *
- * Manual dependency injection will be wired here in later phases.
- * No secrets or API keys are stored in source or build config.
+ * Holds the manual DI container. No secrets are stored in source.
  */
 class AiCoreApp : Application() {
+    lateinit var container: AppContainer
+        private set
+
     override fun onCreate() {
         super.onCreate()
-        // AppContainer / manual DI initialization will be added in Phase 1+.
+        container = AppContainer(this)
     }
 }

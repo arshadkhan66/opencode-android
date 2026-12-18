@@ -21,7 +21,7 @@ class ProviderSkeletonTest {
         assertEquals("openai-compatible", provider.id)
         assertEquals(ProviderKind.CLOUD, provider.kind)
         assertFalse(provider.capabilities().isOnDevice)
-        assertTrue(provider.capabilities().supportsStreaming)
+        assertFalse(provider.capabilities().supportsStreaming)
     }
 
     @Test

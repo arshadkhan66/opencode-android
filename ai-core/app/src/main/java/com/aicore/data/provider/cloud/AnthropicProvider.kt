@@ -39,11 +39,10 @@ class AnthropicProvider(
     override val kind: ProviderKind = ProviderKind.CLOUD
 
     override fun capabilities(): ProviderCapabilities = ProviderCapabilities(
-        chat = true,
-        streaming = false,
-        embeddings = false,
-        images = false,
-        tools = true
+        supportsStreaming = false,
+        supportsToolCalls = false,
+        supportsImageInput = false,
+        isOnDevice = false
     )
 
     override suspend fun sendMessage(request: ChatRequest): ChatResponse {

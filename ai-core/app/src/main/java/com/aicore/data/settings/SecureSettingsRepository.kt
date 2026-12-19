@@ -236,6 +236,7 @@ class SecureSettingsRepository(
         val activeId = when (providerType) {
             CloudProviderType.GEMINI -> ConnectionSettings.DEFAULT_GEMINI_ID
             CloudProviderType.OPENROUTER -> ConnectionSettings.DEFAULT_OPENROUTER_ID
+            CloudProviderType.ANTHROPIC -> current.activeConnectionId
             null -> current.activeConnectionId
         }
         val normalized = updated.map { it.copy(isActive = it.id == activeId, apiKey = "") }

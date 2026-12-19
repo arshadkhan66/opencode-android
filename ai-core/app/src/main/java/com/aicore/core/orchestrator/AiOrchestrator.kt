@@ -71,6 +71,7 @@ class AiOrchestrator(
         val cloud = when (providerType) {
             CloudProviderType.OPENROUTER -> providers.firstOrNull { it.id == OPENROUTER_PROVIDER_ID }
             CloudProviderType.GEMINI -> providers.firstOrNull { it.id == GEMINI_PROVIDER_ID }
+            CloudProviderType.ANTHROPIC -> providers.firstOrNull { it.id == ANTHROPIC_PROVIDER_ID }
         }
         return when (policy) {
             RoutingPolicy.LOCAL_ONLY -> local

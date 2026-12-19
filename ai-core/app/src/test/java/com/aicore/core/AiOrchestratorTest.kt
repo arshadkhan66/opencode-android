@@ -158,6 +158,31 @@ class AiOrchestratorTest {
         assertEquals("gemini-4-hydrogen", gemini.requests.single().model)
     }
 
+    @Test
+    fun sendUserMessage_usesAnthropicProviderWhenSelected() = runTest {
+        val settings = FakeSettingsRepository(
+            AppSettings(
+                providerType = CloudProviderType.ANTHROPIC,
+                openRouterEndpoint = "https://api.anthropic.com",
+                openRouterModel = "claude-3-5-haiku-latest",
+                openRouterApiKey = "anthropic-key",
+                routingPolicy = RoutingPolicy.CLOUD_ONLY
+            )
+        )
+        val memory = FakeMemoryRepository()
+        val openRouter = FakeCloudProvider(id = "openai-compatible", responseText = "wrong")
+        val gemini = FakeCloudProvider(id = "gemini", responseText = "wrong")
+        val anthropic = FakeCloudProvider(id = "anthropic", responseText = "hello from anthropic")
+        val orchestrator = AiOrchestrator(listOf(openRouter, gemini, anthropic), settings, memory)
+
+        val result = orchestrator.sendUserMessage("Hi")
+
+        assertEquals("hello from anthropic", result.content)
+        assertEquals(1, anthropic.requests.size)
+        assertEquals(0, openRouter.requests.size)
+        assertEquals(0, gemini.requests.size)
+    }
+
     private class FakeCloudProvider(
         override val id: String,
         private val responseText: String = "",

@@ -18,5 +18,8 @@ data class ChatUiState(
     val draftGeminiEndpoint: String = AppSettings.DEFAULT_GEMINI_ENDPOINT,
     val draftGeminiModel: String = AppSettings.DEFAULT_GEMINI_MODEL,
     val draftGeminiApiKey: String = "",
-    val settingsSaved: Boolean = false
+    val settingsSaved: Boolean = false,
+    val isTestingConnection: Boolean = false,
+    val connectionTestMessage: String? = null,
+    val connectionTestSuccess: Boolean? = null
 )

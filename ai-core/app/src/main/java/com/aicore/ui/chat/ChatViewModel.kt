@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.aicore.core.orchestrator.AiOrchestrator
 import com.aicore.core.provider.ProviderException
+import com.aicore.data.connection.ConnectionTester
 import com.aicore.data.memory.MemoryRepository
+import com.aicore.data.settings.AppSettings
 import com.aicore.data.settings.CloudProviderType
 import com.aicore.data.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
@@ -18,7 +20,8 @@ import kotlinx.coroutines.launch
 class ChatViewModel(
     private val orchestrator: AiOrchestrator,
     private val settingsRepository: SettingsRepository,
-    private val memoryRepository: MemoryRepository
+    private val memoryRepository: MemoryRepository,
+    private val connectionTester: ConnectionTester
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -93,42 +96,27 @@ class ChatViewModel(
                 draftGeminiModel = settings.geminiModel,
                 draftGeminiApiKey = settings.geminiApiKey,
                 settingsSaved = false,
-                error = null
+                error = null,
+                connectionTestMessage = null,
+                connectionTestSuccess = null
             )
         }
     }
 
     fun dismissSettings() {
-        _uiState.update { it.copy(showSettings = false, settingsSaved = false) }
+        _uiState.update { it.copy(showSettings = false, settingsSaved = false, isTestingConnection = false) }
     }
 
     fun onDraftProviderTypeChanged(value: CloudProviderType) {
-        _uiState.update { it.copy(draftProviderType = value, settingsSaved = false) }
+        _uiState.update { it.copy(draftProviderType = value, settingsSaved = false, connectionTestMessage = null, connectionTestSuccess = null) }
     }
 
-    fun onDraftOpenRouterEndpointChanged(value: String) {
-        _uiState.update { it.copy(draftOpenRouterEndpoint = value, settingsSaved = false) }
-    }
-
-    fun onDraftOpenRouterModelChanged(value: String) {
-        _uiState.update { it.copy(draftOpenRouterModel = value, settingsSaved = false) }
-    }
-
-    fun onDraftOpenRouterApiKeyChanged(value: String) {
-        _uiState.update { it.copy(draftOpenRouterApiKey = value, settingsSaved = false) }
-    }
-
-    fun onDraftGeminiEndpointChanged(value: String) {
-        _uiState.update { it.copy(draftGeminiEndpoint = value, settingsSaved = false) }
-    }
-
-    fun onDraftGeminiModelChanged(value: String) {
-        _uiState.update { it.copy(draftGeminiModel = value, settingsSaved = false) }
-    }
-
-    fun onDraftGeminiApiKeyChanged(value: String) {
-        _uiState.update { it.copy(draftGeminiApiKey = value, settingsSaved = false) }
-    }
+    fun onDraftOpenRouterEndpointChanged(value: String) { _uiState.update { it.copy(draftOpenRouterEndpoint = value, settingsSaved = false, connectionTestMessage = null) } }
+    fun onDraftOpenRouterModelChanged(value: String) { _uiState.update { it.copy(draftOpenRouterModel = value, settingsSaved = false, connectionTestMessage = null) } }
+    fun onDraftOpenRouterApiKeyChanged(value: String) { _uiState.update { it.copy(draftOpenRouterApiKey = value, settingsSaved = false, connectionTestMessage = null) } }
+    fun onDraftGeminiEndpointChanged(value: String) { _uiState.update { it.copy(draftGeminiEndpoint = value, settingsSaved = false, connectionTestMessage = null) } }
+    fun onDraftGeminiModelChanged(value: String) { _uiState.update { it.copy(draftGeminiModel = value, settingsSaved = false, connectionTestMessage = null) } }
+    fun onDraftGeminiApiKeyChanged(value: String) { _uiState.update { it.copy(draftGeminiApiKey = value, settingsSaved = false, connectionTestMessage = null) } }
 
     fun saveSettings() {
         val state = uiState.value
@@ -154,6 +142,32 @@ class ChatViewModel(
         }
     }
 
+    fun testConnection() {
+        val state = uiState.value
+        if (state.isTestingConnection) return
+        val draftSettings = AppSettings(
+            providerType = state.draftProviderType,
+            openRouterEndpoint = state.draftOpenRouterEndpoint,
+            openRouterModel = state.draftOpenRouterModel,
+            openRouterApiKey = state.draftOpenRouterApiKey,
+            geminiEndpoint = state.draftGeminiEndpoint,
+            geminiModel = state.draftGeminiModel,
+            geminiApiKey = state.draftGeminiApiKey,
+            routingPolicy = state.settings.routingPolicy
+        )
+        _uiState.update { it.copy(isTestingConnection = true, connectionTestMessage = null, connectionTestSuccess = null) }
+        viewModelScope.launch {
+            val result = connectionTester.test(draftSettings)
+            _uiState.update {
+                it.copy(
+                    isTestingConnection = false,
+                    connectionTestMessage = result.message,
+                    connectionTestSuccess = result.success
+                )
+            }
+        }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
@@ -162,14 +176,16 @@ class ChatViewModel(
         fun factory(
             orchestrator: AiOrchestrator,
             settingsRepository: SettingsRepository,
-            memoryRepository: MemoryRepository
+            memoryRepository: MemoryRepository,
+            connectionTester: ConnectionTester
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 return ChatViewModel(
                     orchestrator = orchestrator,
                     settingsRepository = settingsRepository,
-                    memoryRepository = memoryRepository
+                    memoryRepository = memoryRepository,
+                    connectionTester = connectionTester
                 ) as T
             }
         }

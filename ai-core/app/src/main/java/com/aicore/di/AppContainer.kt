@@ -3,6 +3,7 @@ package com.aicore.di
 import android.content.Context
 import com.aicore.core.orchestrator.AiOrchestrator
 import com.aicore.core.provider.AiProvider
+import com.aicore.data.connection.ConnectionTester
 import com.aicore.data.memory.AiCoreDatabase
 import com.aicore.data.memory.MemoryRepository
 import com.aicore.data.memory.RoomMemoryRepository
@@ -20,7 +21,7 @@ class AppContainer(context: Context) {
 
     private val database: AiCoreDatabase by lazy { AiCoreDatabase.create(appContext) }
 
-    val settingsRepository: SettingsRepository by lazy {
+    val settingsRepository: SecureSettingsRepository by lazy {
         SecureSettingsRepository(appContext)
     }
 
@@ -42,5 +43,9 @@ class AppContainer(context: Context) {
             settingsRepository = settingsRepository,
             memoryRepository = memoryRepository
         )
+    }
+
+    val connectionTester: ConnectionTester by lazy {
+        ConnectionTester(providers = providers)
     }
 }

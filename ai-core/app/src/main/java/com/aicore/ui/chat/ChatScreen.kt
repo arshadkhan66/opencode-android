@@ -46,7 +46,7 @@ import com.aicore.core.provider.ChatRole
 import com.aicore.data.settings.CloudProviderType
 
 @Composable
-fun ChatScreen(viewModel: ChatViewModel) {
+fun ChatScreen(viewModel: ChatViewModel, onOpenConnections: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
@@ -67,7 +67,8 @@ fun ChatScreen(viewModel: ChatViewModel) {
     ) {
         Header(
             isConfigured = state.settings.isActiveProviderConfigured,
-            onSettingsClick = viewModel::openSettings
+            onSettingsClick = viewModel::openSettings,
+            onConnectionsClick = onOpenConnections
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -136,6 +137,10 @@ fun ChatScreen(viewModel: ChatViewModel) {
             onGeminiEndpointChange = viewModel::onDraftGeminiEndpointChanged,
             onGeminiModelChange = viewModel::onDraftGeminiModelChanged,
             onGeminiApiKeyChange = viewModel::onDraftGeminiApiKeyChanged,
+            isTestingConnection = state.isTestingConnection,
+            connectionTestMessage = state.connectionTestMessage,
+            connectionTestSuccess = state.connectionTestSuccess,
+            onTestConnection = viewModel::testConnection,
             onDismiss = viewModel::dismissSettings,
             onSave = viewModel::saveSettings
         )
@@ -143,7 +148,7 @@ fun ChatScreen(viewModel: ChatViewModel) {
 }
 
 @Composable
-private fun Header(isConfigured: Boolean, onSettingsClick: () -> Unit) {
+private fun Header(isConfigured: Boolean, onSettingsClick: () -> Unit, onConnectionsClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -162,12 +167,15 @@ private fun Header(isConfigured: Boolean, onSettingsClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        IconButton(onClick = onSettingsClick) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = "Settings",
-                tint = MaterialTheme.colorScheme.onSurface
-            )
+        Row {
+            TextButton(onClick = onConnectionsClick) { Text("Connections") }
+            IconButton(onClick = onSettingsClick) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Settings",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
     }
 }
@@ -318,6 +326,9 @@ private fun SettingsDialog(
     geminiEndpoint: String,
     geminiModel: String,
     geminiApiKey: String,
+    isTestingConnection: Boolean,
+    connectionTestMessage: String?,
+    connectionTestSuccess: Boolean?,
     onProviderTypeChange: (CloudProviderType) -> Unit,
     onOpenRouterEndpointChange: (String) -> Unit,
     onOpenRouterModelChange: (String) -> Unit,
@@ -325,6 +336,7 @@ private fun SettingsDialog(
     onGeminiEndpointChange: (String) -> Unit,
     onGeminiModelChange: (String) -> Unit,
     onGeminiApiKeyChange: (String) -> Unit,
+    onTestConnection: () -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
@@ -404,10 +416,24 @@ private fun SettingsDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+
+                if (connectionTestMessage != null) {
+                    val color = if (connectionTestSuccess == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    Text(
+                        text = connectionTestMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = color
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave) { Text("Save") }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onTestConnection, enabled = !isTestingConnection) {
+                    Text(if (isTestingConnection) "Testing..." else "Test connection")
+                }
+                TextButton(onClick = onSave) { Text("Save") }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

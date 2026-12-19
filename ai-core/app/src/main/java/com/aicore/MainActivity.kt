@@ -6,10 +6,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aicore.ui.chat.ChatScreen
 import com.aicore.ui.chat.ChatViewModel
+import com.aicore.ui.connections.ConnectionsScreen
+import com.aicore.ui.connections.ConnectionsViewModel
 import com.aicore.ui.theme.AiCoreTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,14 +26,26 @@ class MainActivity : ComponentActivity() {
         setContent {
             AiCoreTheme(darkTheme = true) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val vm: ChatViewModel = viewModel(
-                        factory = ChatViewModel.factory(
-                            orchestrator = container.orchestrator,
-                            settingsRepository = container.settingsRepository,
-                            memoryRepository = container.memoryRepository
+                    var showConnections by remember { mutableStateOf(false) }
+                    if (showConnections) {
+                        val vm: ConnectionsViewModel = viewModel(
+                            factory = ConnectionsViewModel.factory(
+                                repository = container.settingsRepository,
+                                tester = container.connectionTester
+                            )
                         )
-                    )
-                    ChatScreen(viewModel = vm)
+                        ConnectionsScreen(viewModel = vm, onBack = { showConnections = false })
+                    } else {
+                        val vm: ChatViewModel = viewModel(
+                            factory = ChatViewModel.factory(
+                                orchestrator = container.orchestrator,
+                                settingsRepository = container.settingsRepository,
+                                memoryRepository = container.memoryRepository,
+                                connectionTester = container.connectionTester
+                            )
+                        )
+                        ChatScreen(viewModel = vm, onOpenConnections = { showConnections = true })
+                    }
                 }
             }
         }

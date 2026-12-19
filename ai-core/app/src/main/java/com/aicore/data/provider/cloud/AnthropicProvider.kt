@@ -86,7 +86,7 @@ class AnthropicProvider(
         if (!response.status.isSuccess()) {
             val serverMessage = extractServerError(rawBody)
             val message = when (response.status.value) {
-                401, 403 -> "Anthropic authentication failed. Check your API key."
+                401, 403 -> "Authentication failed. Check your Anthropic API key."
                 404 -> "Anthropic endpoint/model was not found. Check the API URL and model name."
                 429 -> "Anthropic rate limit/quota exceeded. Try again later."
                 400 -> "Anthropic rejected the request. ${serverMessage ?: "Check model name and request."}"

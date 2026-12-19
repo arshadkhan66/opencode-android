@@ -157,7 +157,7 @@ class AnthropicProvider(
 }
 
 @Serializable
-private data class AnthropicRequest(
+internal data class AnthropicRequest(
     val model: String,
     val max_tokens: Int,
     val system: String? = null,
@@ -165,16 +165,16 @@ private data class AnthropicRequest(
 )
 
 @Serializable
-private data class AnthropicMessage(val role: String, val content: String)
+internal data class AnthropicMessage(val role: String, val content: String)
 
 @Serializable
-private data class AnthropicResponse(val content: List<AnthropicContentBlock>? = null)
+internal data class AnthropicResponse(val content: List<AnthropicContentBlock>? = null)
 
 @Serializable
-private data class AnthropicContentBlock(val type: String? = null, val text: String? = null)
+internal data class AnthropicContentBlock(val type: String? = null, val text: String? = null)
 
 @Serializable
-private data class AnthropicErrorEnvelope(val error: AnthropicError? = null)
+internal data class AnthropicErrorEnvelope(val error: AnthropicError? = null)
 
 @Serializable
-private data class AnthropicError(val message: String? = null)
+internal data class AnthropicError(val message: String? = null)

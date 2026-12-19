@@ -60,12 +60,14 @@ class AnthropicProviderTest {
                     messages = listOf(ChatMessage(ChatRole.USER, "Hi", 1L)),
                     model = "claude-3-5-haiku-latest",
                     endpoint = "https://api.anthropic.com",
-                    apiKey = "bad"
+                    apiKey = "bad-secret-key"
                 )
             )
         }.exceptionOrNull()
         assertTrue(err is ProviderException.ProviderRejected)
-        assertTrue(err?.message?.contains("Authentication") == true)
+        val msg = err?.message.orEmpty()
+        assertTrue(msg.contains("Authentication"))
+        assertTrue(!msg.contains("bad-secret-key"))
     }
 
     @Test

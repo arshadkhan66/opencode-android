@@ -34,16 +34,18 @@ class ConnectionModelsTest {
 
     @Test
     fun activeConnection_usesActiveIdAndFallsBackSafely() {
+        val defaults = ConnectionSettings.defaultConnections().map { it.copy(isActive = false) }
+        val custom = com.aicore.data.connection.ProviderConnection(
+            id = "custom-1",
+            providerType = ProviderType.OPENAI,
+            name = "OpenAI",
+            endpoint = "https://api.openai.com/v1",
+            model = "gpt-4o-mini",
+            isActive = true
+        )
         val settings = ConnectionSettings(
             activeConnectionId = "custom-1",
-            connections = ConnectionSettings.defaultConnections() + com.aicore.data.connection.ProviderConnection(
-                id = "custom-1",
-                providerType = ProviderType.OPENAI,
-                name = "OpenAI",
-                endpoint = "https://api.openai.com/v1",
-                model = "gpt-4o-mini",
-                isActive = true
-            )
+            connections = defaults + custom
         )
         assertEquals("custom-1", settings.activeConnection().id)
 

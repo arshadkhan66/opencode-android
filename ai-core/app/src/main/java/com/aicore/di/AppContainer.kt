@@ -58,7 +58,7 @@ class AppContainer(context: Context) {
     }
 
     val toolExecutor: ToolExecutor by lazy {
-        ToolExecutor(toolRegistry = toolRegistry, eventBus = eventBus)
+        ToolExecutor(registry = toolRegistry, eventBus = eventBus)
     }
 
     val orchestrator: AiOrchestrator by lazy {

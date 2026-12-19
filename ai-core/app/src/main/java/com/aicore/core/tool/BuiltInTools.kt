@@ -42,32 +42,35 @@ class CurrentTimeTool : AiTool {
 /** Small safe evaluator for basic arithmetic; no script engine. */
 internal object SimpleMathEvaluator {
     fun evaluate(input: String): Double {
-        val s = input.replace(" ", "")
-        require(s.isNotBlank()) { "empty expression" }
-        var i = 0
-        fun peek() = s.getOrNull(i)
-        fun consume() = s[i++]
+        val parser = Parser(input.replace(" ", ""))
+        return parser.parse()
+    }
 
-        fun parseNumber(): Double {
-            val start = i
-            while (peek()?.isDigit() == true || peek() == '.') consume()
-            require(i > start) { "number expected at $start" }
-            return s.substring(start, i).toDouble()
+    private class Parser(private val s: String) {
+        private var i: Int = 0
+
+        fun parse(): Double {
+            require(s.isNotBlank()) { "empty expression" }
+            val result = parseExpr()
+            require(i == s.length) { "unexpected token at $i" }
+            require(result.isFinite()) { "non-finite result" }
+            return result
         }
 
-        fun parseFactor(): Double {
-            return when (val c = peek()) {
-                '(' -> { consume(); val v = parseExpr(); require(peek() == ')') { "missing )" }; consume(); v }
-                '-' -> { consume(); -parseFactor() }
-                '+' -> { consume(); parseFactor() }
-                else -> {
-                    require(c != null) { "unexpected end" }
-                    parseNumber()
-                }
+        private fun peek(): Char? = s.getOrNull(i)
+        private fun consume(): Char = s[i++]
+
+        private fun parseExpr(): Double {
+            var v = parseTerm()
+            while (peek() == '+' || peek() == '-') {
+                val op = consume()
+                val rhs = parseTerm()
+                v = if (op == '+') v + rhs else v - rhs
             }
+            return v
         }
 
-        fun parseTerm(): Double {
+        private fun parseTerm(): Double {
             var v = parseFactor()
             while (peek() == '*' || peek() == '/') {
                 val op = consume()
@@ -80,19 +83,37 @@ internal object SimpleMathEvaluator {
             return v
         }
 
-        fun parseExpr(): Double {
-            var v = parseTerm()
-            while (peek() == '+' || peek() == '-') {
-                val op = consume()
-                val rhs = parseTerm()
-                v = if (op == '+') v + rhs else v - rhs
+        private fun parseFactor(): Double {
+            return when (val c = peek()) {
+                '(' -> {
+                    consume()
+                    val v = parseExpr()
+                    require(peek() == ')') { "missing )" }
+                    consume()
+                    v
+                }
+                '-' -> {
+                    consume()
+                    -parseFactor()
+                }
+                '+' -> {
+                    consume()
+                    parseFactor()
+                }
+                else -> {
+                    require(c != null) { "unexpected end" }
+                    parseNumber()
+                }
             }
-            return v
         }
 
-        val result = parseExpr()
-        require(i == s.length) { "unexpected token at $i" }
-        require(result.isFinite()) { "non-finite result" }
-        return result
+        private fun parseNumber(): Double {
+            val start = i
+            while (peek()?.isDigit() == true || peek() == '.') {
+                consume()
+            }
+            require(i > start) { "number expected at $start" }
+            return s.substring(start, i).toDouble()
+        }
     }
 }

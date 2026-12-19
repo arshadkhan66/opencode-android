@@ -1,11 +1,14 @@
 package com.aicore.core.orchestrator
 
+import com.aicore.core.event.CoreEvent
+import com.aicore.core.event.CoreEventBus
 import com.aicore.core.provider.AiProvider
 import com.aicore.core.provider.ChatMessage
 import com.aicore.core.provider.ChatRequest
 import com.aicore.core.provider.ChatRole
 import com.aicore.core.provider.ProviderException
 import com.aicore.core.provider.ProviderKind
+import com.aicore.core.registry.ProviderRegistry
 import com.aicore.core.router.RoutingPolicy
 import com.aicore.data.memory.MemoryRepository
 import com.aicore.data.settings.CloudProviderType
@@ -16,10 +19,19 @@ import com.aicore.data.settings.SettingsRepository
  * No secrets are logged.
  */
 class AiOrchestrator(
-    private val providers: List<AiProvider>,
+    private val providerRegistry: ProviderRegistry,
     private val settingsRepository: SettingsRepository,
-    private val memoryRepository: MemoryRepository
+    private val memoryRepository: MemoryRepository,
+    private val eventBus: CoreEventBus = CoreEventBus()
 ) {
+    constructor(
+        providers: List<AiProvider>,
+        settingsRepository: SettingsRepository,
+        memoryRepository: MemoryRepository
+    ) : this(ProviderRegistry(providers), settingsRepository, memoryRepository)
+
+    fun registeredProviders(): List<AiProvider> = providerRegistry.all()
+
     suspend fun sendUserMessage(userText: String): ChatMessage {
         val text = userText.trim()
         if (text.isBlank()) throw ProviderException.MissingConfiguration("Message cannot be empty.")
@@ -27,6 +39,7 @@ class AiOrchestrator(
         val settings = settingsRepository.getSettings()
         val provider = selectProvider(settings.providerType, settings.routingPolicy)
             ?: throw ProviderException.MissingConfiguration("No AI provider is available for the selected routing policy.")
+        eventBus.publish(CoreEvent.ProviderSelected(provider.id, settings.routingPolicy.name))
 
         val endpoint = settings.activeEndpoint
         val model = settings.activeModel
@@ -67,11 +80,11 @@ class AiOrchestrator(
     }
 
     private fun selectProvider(providerType: CloudProviderType, policy: RoutingPolicy): AiProvider? {
-        val local = providers.firstOrNull { it.kind == ProviderKind.LOCAL }
+        val local = providerRegistry.byKind(ProviderKind.LOCAL).firstOrNull()
         val cloud = when (providerType) {
-            CloudProviderType.OPENROUTER -> providers.firstOrNull { it.id == OPENROUTER_PROVIDER_ID }
-            CloudProviderType.GEMINI -> providers.firstOrNull { it.id == GEMINI_PROVIDER_ID }
-            CloudProviderType.ANTHROPIC -> providers.firstOrNull { it.id == ANTHROPIC_PROVIDER_ID }
+            CloudProviderType.OPENROUTER -> providerRegistry.get(OPENROUTER_PROVIDER_ID)
+            CloudProviderType.GEMINI -> providerRegistry.get(GEMINI_PROVIDER_ID)
+            CloudProviderType.ANTHROPIC -> providerRegistry.get(ANTHROPIC_PROVIDER_ID)
         }
         return when (policy) {
             RoutingPolicy.LOCAL_ONLY -> local

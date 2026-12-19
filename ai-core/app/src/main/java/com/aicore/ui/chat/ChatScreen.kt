@@ -46,7 +46,7 @@ import com.aicore.core.provider.ChatRole
 import com.aicore.data.settings.CloudProviderType
 
 @Composable
-fun ChatScreen(viewModel: ChatViewModel, onOpenConnections: () -> Unit = {}) {
+fun ChatScreen(viewModel: ChatViewModel, onOpenConnections: () -> Unit = {}, onOpenDiagnostics: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
@@ -68,7 +68,8 @@ fun ChatScreen(viewModel: ChatViewModel, onOpenConnections: () -> Unit = {}) {
         Header(
             isConfigured = state.settings.isActiveProviderConfigured,
             onSettingsClick = viewModel::openSettings,
-            onConnectionsClick = onOpenConnections
+            onConnectionsClick = onOpenConnections,
+            onDiagnosticsClick = onOpenDiagnostics
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -148,7 +149,7 @@ fun ChatScreen(viewModel: ChatViewModel, onOpenConnections: () -> Unit = {}) {
 }
 
 @Composable
-private fun Header(isConfigured: Boolean, onSettingsClick: () -> Unit, onConnectionsClick: () -> Unit) {
+private fun Header(isConfigured: Boolean, onSettingsClick: () -> Unit, onConnectionsClick: () -> Unit, onDiagnosticsClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,6 +169,7 @@ private fun Header(isConfigured: Boolean, onSettingsClick: () -> Unit, onConnect
             )
         }
         Row {
+            TextButton(onClick = onDiagnosticsClick) { Text("Core") }
             TextButton(onClick = onConnectionsClick) { Text("Connections") }
             IconButton(onClick = onSettingsClick) {
                 Icon(

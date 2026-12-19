@@ -16,7 +16,11 @@ import com.aicore.ui.chat.ChatScreen
 import com.aicore.ui.chat.ChatViewModel
 import com.aicore.ui.connections.ConnectionsScreen
 import com.aicore.ui.connections.ConnectionsViewModel
+import com.aicore.ui.corediag.CoreDiagnosticsScreen
+import com.aicore.ui.corediag.CoreDiagnosticsViewModel
 import com.aicore.ui.theme.AiCoreTheme
+
+private enum class Screen { CHAT, CONNECTIONS, DIAGNOSTICS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,25 +30,42 @@ class MainActivity : ComponentActivity() {
         setContent {
             AiCoreTheme(darkTheme = true) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    var showConnections by remember { mutableStateOf(false) }
-                    if (showConnections) {
-                        val vm: ConnectionsViewModel = viewModel(
-                            factory = ConnectionsViewModel.factory(
-                                repository = container.settingsRepository,
-                                tester = container.connectionTester
+                    var screen by remember { mutableStateOf(Screen.CHAT) }
+                    when (screen) {
+                        Screen.CONNECTIONS -> {
+                            val vm: ConnectionsViewModel = viewModel(
+                                factory = ConnectionsViewModel.factory(
+                                    repository = container.settingsRepository,
+                                    tester = container.connectionTester
+                                )
                             )
-                        )
-                        ConnectionsScreen(viewModel = vm, onBack = { showConnections = false })
-                    } else {
-                        val vm: ChatViewModel = viewModel(
-                            factory = ChatViewModel.factory(
-                                orchestrator = container.orchestrator,
-                                settingsRepository = container.settingsRepository,
-                                memoryRepository = container.memoryRepository,
-                                connectionTester = container.connectionTester
+                            ConnectionsScreen(viewModel = vm, onBack = { screen = Screen.CHAT })
+                        }
+                        Screen.DIAGNOSTICS -> {
+                            val vm: CoreDiagnosticsViewModel = viewModel(
+                                factory = CoreDiagnosticsViewModel.factory(
+                                    providerRegistry = container.providerRegistry,
+                                    toolRegistry = container.toolRegistry,
+                                    settingsRepository = container.settingsRepository
+                                )
                             )
-                        )
-                        ChatScreen(viewModel = vm, onOpenConnections = { showConnections = true })
+                            CoreDiagnosticsScreen(viewModel = vm, onBack = { screen = Screen.CHAT })
+                        }
+                        Screen.CHAT -> {
+                            val vm: ChatViewModel = viewModel(
+                                factory = ChatViewModel.factory(
+                                    orchestrator = container.orchestrator,
+                                    settingsRepository = container.settingsRepository,
+                                    memoryRepository = container.memoryRepository,
+                                    connectionTester = container.connectionTester
+                                )
+                            )
+                            ChatScreen(
+                                viewModel = vm,
+                                onOpenConnections = { screen = Screen.CONNECTIONS },
+                                onOpenDiagnostics = { screen = Screen.DIAGNOSTICS }
+                            )
+                        }
                     }
                 }
             }

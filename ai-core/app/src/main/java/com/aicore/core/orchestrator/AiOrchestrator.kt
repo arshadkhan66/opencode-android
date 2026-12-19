@@ -83,5 +83,6 @@ class AiOrchestrator(
     companion object {
         const val OPENROUTER_PROVIDER_ID = "openai-compatible"
         const val GEMINI_PROVIDER_ID = "gemini"
+        const val ANTHROPIC_PROVIDER_ID = "anthropic"
     }
 }

@@ -7,6 +7,7 @@ import com.aicore.data.connection.ConnectionTester
 import com.aicore.data.memory.AiCoreDatabase
 import com.aicore.data.memory.MemoryRepository
 import com.aicore.data.memory.RoomMemoryRepository
+import com.aicore.data.provider.cloud.AnthropicProvider
 import com.aicore.data.provider.cloud.GeminiProvider
 import com.aicore.data.provider.cloud.OpenAiCompatibleProvider
 import com.aicore.data.provider.local.LocalLlmProvider
@@ -33,6 +34,7 @@ class AppContainer(context: Context) {
         listOf(
             OpenAiCompatibleProvider(),
             GeminiProvider(),
+            AnthropicProvider(),
             LocalLlmProvider()
         )
     }

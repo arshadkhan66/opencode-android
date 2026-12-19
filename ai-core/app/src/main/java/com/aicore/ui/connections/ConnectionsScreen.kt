@@ -101,7 +101,7 @@ private fun EditConnectionDialog(
             ) {
                 Text("Provider type")
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(ProviderType.OPENROUTER, ProviderType.GEMINI, ProviderType.OPENAI, ProviderType.OLLAMA, ProviderType.LM_STUDIO, ProviderType.GENERIC_OPENAI_COMPATIBLE).forEach { type ->
+                    listOf(ProviderType.OPENROUTER, ProviderType.GEMINI, ProviderType.ANTHROPIC, ProviderType.OPENAI, ProviderType.OLLAMA, ProviderType.LM_STUDIO, ProviderType.GENERIC_OPENAI_COMPATIBLE).forEach { type ->
                         FilterChip(
                             selected = connection.providerType == type,
                             onClick = {
@@ -141,6 +141,7 @@ private fun EditConnectionDialog(
 private fun shortName(type: ProviderType): String = when (type) {
     ProviderType.OPENROUTER -> "OpenRouter"
     ProviderType.GEMINI -> "Gemini"
+    ProviderType.ANTHROPIC -> "Anthropic"
     ProviderType.OPENAI -> "OpenAI"
     ProviderType.OLLAMA -> "Ollama"
     ProviderType.LM_STUDIO -> "LM Studio"
@@ -152,6 +153,7 @@ private fun defaultName(type: ProviderType, current: String): String = if (curre
 private fun defaultEndpointFor(type: ProviderType): String = when (type) {
     ProviderType.OPENROUTER -> "https://openrouter.ai/api/v1"
     ProviderType.GEMINI -> "https://generativelanguage.googleapis.com/v1beta"
+    ProviderType.ANTHROPIC -> "https://api.anthropic.com"
     ProviderType.OPENAI -> "https://api.openai.com/v1"
     ProviderType.GROQ -> "https://api.groq.com/openai/v1"
     ProviderType.DEEPSEEK -> "https://api.deepseek.com/v1"
@@ -163,6 +165,7 @@ private fun defaultEndpointFor(type: ProviderType): String = when (type) {
 }
 private fun defaultModelFor(type: ProviderType): String = when (type) {
     ProviderType.GEMINI -> "gemini-4-hydrogen"
+    ProviderType.ANTHROPIC -> "claude-3-5-haiku-latest"
     ProviderType.OPENAI -> "gpt-4o-mini"
     ProviderType.GROQ -> "llama-3.3-70b-versatile"
     else -> ""

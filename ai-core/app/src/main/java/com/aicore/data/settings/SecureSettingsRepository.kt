@@ -185,10 +185,15 @@ class SecureSettingsRepository(
             val openRouter = cs.connections.firstOrNull { it.id == ConnectionSettings.DEFAULT_OPENROUTER_ID }
             val gemini = cs.connections.firstOrNull { it.id == ConnectionSettings.DEFAULT_GEMINI_ID }
             val isGemini = active.providerType == ProviderType.GEMINI
-            val providerType = if (isGemini) CloudProviderType.GEMINI else CloudProviderType.OPENROUTER
+            val isAnthropic = active.providerType == ProviderType.ANTHROPIC
+            val providerType = when {
+                isGemini -> CloudProviderType.GEMINI
+                isAnthropic -> CloudProviderType.ANTHROPIC
+                else -> CloudProviderType.OPENROUTER
+            }
             AppSettings(
                 providerType = providerType,
-                // For OpenAI-compatible active profiles, expose active profile as the "openrouter" slot so existing chat flow works.
+                // For OpenAI-compatible/Anthropic active profiles, expose active profile as the "openrouter" slot so existing chat flow works.
                 openRouterEndpoint = if (isGemini) (openRouter?.endpoint ?: "") else active.endpoint,
                 openRouterModel = if (isGemini) (openRouter?.model ?: "") else active.model,
                 openRouterApiKey = if (isGemini) (openRouter?.apiKey ?: "") else active.apiKey,

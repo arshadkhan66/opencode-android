@@ -64,6 +64,7 @@ class ConnectionTester(
         return when (providerType) {
             CloudProviderType.OPENROUTER -> providers.firstOrNull { it.id == "openai-compatible" }
             CloudProviderType.GEMINI -> providers.firstOrNull { it.id == "gemini" }
+            CloudProviderType.ANTHROPIC -> providers.firstOrNull { it.id == "anthropic" }
         }
     }
 
@@ -73,7 +74,7 @@ class ConnectionTester(
             ProviderType.GROQ, ProviderType.CEREBRAS, ProviderType.GENERIC_OPENAI_COMPATIBLE,
             ProviderType.CUSTOM, ProviderType.OLLAMA, ProviderType.LM_STUDIO -> providers.firstOrNull { it.id == "openai-compatible" }
             ProviderType.GEMINI -> providers.firstOrNull { it.id == "gemini" }
-            ProviderType.ANTHROPIC -> null // not implemented yet
+            ProviderType.ANTHROPIC -> providers.firstOrNull { it.id == "anthropic" }
             ProviderType.LOCAL_ON_DEVICE -> providers.firstOrNull { it.id == "local-llm" }
         }
     }

@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.Flow
 /** Supported cloud provider backends. */
 enum class CloudProviderType {
     OPENROUTER,
-    GEMINI
+    GEMINI,
+    ANTHROPIC
 }
 
 /** User-configurable runtime settings. No secrets are hardcoded. */
@@ -29,18 +30,21 @@ data class AppSettings(
         get() = when (providerType) {
             CloudProviderType.OPENROUTER -> openRouterEndpoint
             CloudProviderType.GEMINI -> geminiEndpoint
+            CloudProviderType.ANTHROPIC -> openRouterEndpoint
         }
 
     val activeModel: String
         get() = when (providerType) {
             CloudProviderType.OPENROUTER -> openRouterModel
             CloudProviderType.GEMINI -> geminiModel
+            CloudProviderType.ANTHROPIC -> openRouterModel
         }
 
     val activeApiKey: String
         get() = when (providerType) {
             CloudProviderType.OPENROUTER -> openRouterApiKey
             CloudProviderType.GEMINI -> geminiApiKey
+            CloudProviderType.ANTHROPIC -> openRouterApiKey
         }
 
     val isActiveProviderConfigured: Boolean
